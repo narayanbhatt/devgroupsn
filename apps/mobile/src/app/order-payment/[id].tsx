@@ -8,6 +8,7 @@ import { Body, CTAButton, EmptyState, ErrorState, LoadingState, SectionTitle } f
 import { parseAmount, parseIndianDate, todayInIndia } from '@/data/commercial';
 import { pickFile, uploadDocument, type PickedFile } from '@/data/documents';
 import { amountDue, PAYMENT_METHOD, type PaymentMethod } from '@/data/order-rules';
+import { fetchBusiness } from '@/data/business';
 import { fetchOrder } from '@/data/orders';
 import { friendlyError } from '@/lib/errors';
 import { formatINR } from '@/lib/format';
@@ -30,17 +31,15 @@ const METHODS = (['bank_transfer', 'upi', 'cheque', 'other'] as PaymentMethod[])
 export default function OrderPaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, retry } = useAsync(async () => {
-    const [order, cfg] = await Promise.all([
-      fetchOrder(id),
-      supabase!.from('app_config').select('value').eq('key', 'payment_details').maybeSingle(),
-    ]);
-    return { order, details: (cfg.data?.value ?? {}) as PaymentDetails };
+    const order = await fetchOrder(id);
+    const business = order ? await fetchBusiness(order.businessId) : null;
+    return { order, details: (business?.paymentDetails ?? {}) as PaymentDetails, businessName: business?.name ?? 'the business' };
   }, id);
 
   if (state.status === 'loading') return <LoadingState />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={retry} />;
   if (!state.data.order) return <ErrorState message="Order not found." onRetry={retry} />;
-  const { order, details } = state.data;
+  const { order, details, businessName } = state.data;
   const pending = order.payments.filter((p) => p.status === 'submitted').reduce((t, p) => t + p.amount, 0);
   const due = Math.round((amountDue(order.grandTotal, order.paidAmount) - pending) * 100) / 100;
   if (due <= 0 || order.status === 'cancelled' || order.status === 'completed') {
@@ -51,10 +50,22 @@ export default function OrderPaymentScreen() {
       />
     );
   }
-  return <PaymentForm orderId={order.id} number={order.number} due={due} details={details} />;
+  return <PaymentForm orderId={order.id} number={order.number} due={due} details={details} businessName={businessName} />;
 }
 
-function PaymentForm({ orderId, number, due, details }: { orderId: string; number: string; due: number; details: PaymentDetails }) {
+function PaymentForm({
+  orderId,
+  number,
+  due,
+  details,
+  businessName,
+}: {
+  orderId: string;
+  number: string;
+  due: number;
+  details: PaymentDetails;
+  businessName: string;
+}) {
   const [amount, setAmount] = useState(String(due));
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
   const [reference, setReference] = useState('');
@@ -112,7 +123,7 @@ function PaymentForm({ orderId, number, due, details }: { orderId: string; numbe
       </Body>
       {hasBank ? (
         <View style={cardStyle}>
-          <Text style={[type.body, { color: colors.textPrimary, fontWeight: '700' }]}>Pay DEV Group</Text>
+          <Text style={[type.body, { color: colors.textPrimary, fontWeight: '700' }]}>Pay {businessName}</Text>
           <KeyValue label="Account name" value={details.account_name} />
           <KeyValue label="Bank" value={details.bank_name} />
           <KeyValue label="Account number" value={details.account_number} />

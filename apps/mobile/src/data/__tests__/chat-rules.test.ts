@@ -21,9 +21,10 @@ describe('titles', () => {
     expect(subjectLabel('enquiry', null)).toBe('Enquiry');
     expect(subjectLabel('general', null)).toBe('General');
   });
-  it('shows customers DEV Group and staff the customer', () => {
-    const c = { customerName: 'Asha' };
-    expect(chatTitle(c, false)).toBe('DEV Group');
+  it('shows customers the business and staff the customer', () => {
+    const c = { customerName: 'Asha', businessName: 'Kisan Traders' };
+    expect(chatTitle(c, false)).toBe('Kisan Traders');
+    expect(chatTitle({ customerName: 'Asha' }, false)).toBe('The shop');
     expect(chatTitle(c, true)).toBe('Asha');
   });
 });

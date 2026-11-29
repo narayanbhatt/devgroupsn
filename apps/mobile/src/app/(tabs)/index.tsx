@@ -4,12 +4,15 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, Text
 import { ProductCard } from '@/components/product';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui';
 import { fetchCatalogue, type Category } from '@/data/catalogue';
+import { useAuth } from '@/lib/auth';
 import { useAsync } from '@/lib/use-async';
 import { colors, minTouch, radius, spacing, type } from '@/theme/tokens';
 
 /** C03 Catalog: search, category filter, product cards (§11). */
 export default function CatalogScreen() {
-  const { state, retry } = useAsync(fetchCatalogue);
+  const { shop } = useAuth();
+  // A different shop (or buying for a different business) is a different catalogue.
+  const { state, retry } = useAsync(fetchCatalogue, shop?.businessId ?? '');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
 

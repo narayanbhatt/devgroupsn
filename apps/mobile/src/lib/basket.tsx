@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { Product } from '@/data/catalogue';
+import { useAuth } from '@/lib/auth';
 
 /** One product in the enquiry basket (§13). Prices here are indicative only. */
 export interface BasketItem {
@@ -26,26 +27,36 @@ interface BasketState {
   clear: () => void;
 }
 
-const KEY = 'enquiry-basket.v1';
+/** One basket per shop (and per business buying there), since an enquiry goes to one business. */
+const keyFor = (shopKey: string) => `enquiry-basket.v2.${shopKey}`;
+const NONE: BasketItem[] = [];
 const BasketContext = createContext<BasketState | null>(null);
 
 /** The basket stays on the phone until the enquiry is sent, and survives restarts. */
 export function BasketProvider({ children }: { children: ReactNode }) {
+  const shopKey = useAuth().shop?.key ?? 'demo';
   const [items, setItems] = useState<BasketItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        if (raw) setItems(JSON.parse(raw) as BasketItem[]);
-      })
-      .catch(() => undefined)
-      .finally(() => setLoaded(true));
-  }, []);
+    let current = true;
+    AsyncStorage.getItem(keyFor(shopKey))
+      .then((raw) => (raw ? (JSON.parse(raw) as BasketItem[]) : []))
+      .catch(() => [] as BasketItem[])
+      .then((list) => {
+        // Set together, so the save below never writes one shop's items under another's key.
+        if (!current) return;
+        setItems(list);
+        setLoadedFor(shopKey);
+      });
+    return () => {
+      current = false;
+    };
+  }, [shopKey]);
 
   useEffect(() => {
-    if (loaded) AsyncStorage.setItem(KEY, JSON.stringify(items)).catch(() => undefined);
-  }, [items, loaded]);
+    if (loadedFor) AsyncStorage.setItem(keyFor(loadedFor), JSON.stringify(items)).catch(() => undefined);
+  }, [items, loadedFor]);
 
   const add = useCallback((p: Product, quantity: number) => {
     setItems((list) => {
@@ -81,9 +92,11 @@ export function BasketProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setItems([]), []);
 
+  // While another shop's basket is loading, show it empty rather than the last shop's items.
+  const shown = loadedFor === shopKey ? items : NONE;
   const value = useMemo(
-    () => ({ items, count: items.length, add, update, remove, clear }),
-    [items, add, update, remove, clear],
+    () => ({ items: shown, count: shown.length, add, update, remove, clear }),
+    [shown, add, update, remove, clear],
   );
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;
 }

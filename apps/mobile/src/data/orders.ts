@@ -1,4 +1,5 @@
 import type { DocumentType, OrderPaymentStatus, OrderStatus, PaymentMethod, PaymentState } from '@/data/order-rules';
+import { requireShop, requireWorkplace } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 
 export interface OrderSummary {
@@ -63,6 +64,7 @@ export interface DocumentFile {
 }
 
 export interface Order extends OrderSummary {
+  businessId: string;
   enquiryId: string;
   quotationId: string;
   customerId: string;
@@ -119,16 +121,24 @@ export const documentFrom = (d: any): DocumentFile => ({
   createdAt: d.created_at,
 });
 
-/** The signed-in customer's orders (RLS adds their organization's). */
+/** The signed-in customer's orders at the current shop (RLS adds their organization's). */
 export async function fetchMyOrders(): Promise<OrderSummary[]> {
-  const { data, error } = await db().from('orders').select(SUMMARY_COLUMNS).order('created_at', { ascending: false });
+  const shop = requireShop();
+  let q = db().from('orders').select(SUMMARY_COLUMNS).eq('business_id', shop.businessId);
+  q = shop.asBusinessId ? q.eq('buyer_business_id', shop.asBusinessId) : q.is('buyer_business_id', null);
+  const { data, error } = await q.order('created_at', { ascending: false });
   if (error) throw new Error('Unable to load your orders.');
   return data.map(summaryFrom);
 }
 
-/** Every order, for staff. */
+/** Every order at the business the staff member is working for. */
 export async function fetchAllOrders(): Promise<OrderSummary[]> {
-  const { data, error } = await db().from('orders').select(SUMMARY_COLUMNS).order('created_at', { ascending: false }).limit(500);
+  const { data, error } = await db()
+    .from('orders')
+    .select(SUMMARY_COLUMNS)
+    .eq('business_id', requireWorkplace())
+    .order('created_at', { ascending: false })
+    .limit(500);
   if (error) throw new Error('Unable to load orders.');
   return data.map(summaryFrom);
 }
@@ -166,6 +176,7 @@ export async function fetchOrder(id: string): Promise<Order | null> {
   if (!r) return null;
   return {
     ...summaryFrom(r),
+    businessId: r.business_id,
     enquiryId: r.enquiry_id,
     quotationId: r.quotation_id,
     customerId: r.customer_id,

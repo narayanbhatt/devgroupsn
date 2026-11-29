@@ -43,7 +43,7 @@ export default function EditProfileScreen() {
     <FormScreen>
       <FormError message={error} />
       <TextField label="Full name" value={name} onChangeText={setName} autoComplete="name" />
-      <TextField label="Email" value={profile?.email ?? ''} editable={false} hint="Contact DEV Group to change your email." />
+      <TextField label="Email" value={profile?.email ?? ''} editable={false} hint="Contact Digitell support to change your email." />
       <TextField label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <ChoiceField label="Buying as" value={customerType} options={TYPES} onChange={setCustomerType} />
       <CTAButton label={busy ? 'Saving…' : 'Save'} onPress={onSave} disabled={busy} />

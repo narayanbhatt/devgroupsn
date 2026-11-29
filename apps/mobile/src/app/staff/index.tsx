@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { BusinessStatusBanner } from '@/components/business';
 import { cardStyle } from '@/components/commercial';
 import { EmptyState, ErrorState, LoadingState, SectionTitle } from '@/components/ui';
 import { compactINR, dashboardStats, type ActionItem, type DashboardStats } from '@/data/dashboard';
@@ -17,7 +18,7 @@ const ACTION_LIMIT = 8;
 
 /** A01 Staff dashboard: headline numbers, what needs doing now, and shortcuts. */
 export default function StaffDashboardScreen() {
-  const { profile, staffRoles } = useAuth();
+  const { profile, staffRoles, workplace } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,6 +70,14 @@ export default function StaffDashboardScreen() {
             : `${stats.actions.length} thing${stats.actions.length === 1 ? '' : 's'} need${stats.actions.length === 1 ? 's' : ''} attention.`}
         </Text>
       </View>
+      <BusinessStatusBanner />
+      {!!workplace?.pendingJoinRequests && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/staff-customers')} style={styles.joinBanner}>
+          <Text style={[type.body, { color: colors.textPrimary, fontWeight: '600' }]}>
+            {workplace.pendingJoinRequests} {workplace.pendingJoinRequests === 1 ? 'person is' : 'people are'} asking to join. Review
+          </Text>
+        </Pressable>
+      )}
 
       <View style={styles.tiles}>
         <Tile value={String(stats.actions.length)} label="Need action" tone={stats.actions.length ? colors.brandSecondary : undefined} />
@@ -180,6 +189,13 @@ function Shortcut({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  joinBanner: {
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.brandSecondary,
+    backgroundColor: colors.surfacePrimary,
+  },
   root: { flex: 1, backgroundColor: colors.surfaceSecondary },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tile: {

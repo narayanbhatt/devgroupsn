@@ -12,6 +12,7 @@ import {
 import { fetchAllCategories, type Category } from "@/data/catalogue";
 import { slugify } from "@/data/product-form";
 import { friendlyError } from "@/lib/errors";
+import { requireWorkplace } from "@/lib/current";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -63,7 +64,7 @@ export default function StaffCategoriesScreen() {
     const sort_order = Math.max(0, ...(list ?? []).map((c) => c.sortOrder)) + 1;
     if (
       await run(
-        supabase!.from("categories").insert({ name: n, slug, sort_order }),
+        supabase!.from("categories").insert({ business_id: requireWorkplace(), name: n, slug, sort_order }),
       )
     )
       setName("");

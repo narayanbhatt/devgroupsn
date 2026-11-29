@@ -63,7 +63,16 @@ The database is moving from one company (DEV Group) to Digitell, a marketplace w
 
 `supabase/tests/isolation_test.sql` checks that two businesses sharing a customer and a member of staff can't read each other's rows in any table. The upgrade check in `run.sh` rebuilds a single-company database and confirms it moves in as business one.
 
-**The mobile app has not been updated for this yet.** It still reads `staff_roles` and `app_config`, so don't apply these migrations to the live DEV Group project until the app's Digitell release is ready.
+**Release the app and the database together.** This version of the app needs these migrations, and older app builds stop working once they're applied (they read `staff_roles` and `app_config`). Don't apply them to the live DEV Group project until the new build is ready to ship.
+
+What the app now does:
+
+- **Start-up** makes one call, `my_context()`, for every shop the person buys from, every business they work for, and their pending invites.
+- **Someone no business has onboarded** sees a start page with their invites, a box for a shop's 8-character code, and "Register your business". Nothing else is reachable until a business lets them in.
+- **Switching**: the header shows the current shop (or business, for staff); tapping it switches. A person who buys for one of their businesses sees that as a separate shop ("Buying for …"). Each shop has its own basket and its own offline catalogue.
+- **Catalogue** loads through `catalog_sync`, which sends only what changed since the last visit, in the person's language (Hindi names when the business has added them).
+- **Staff settings** lead to **Customers** (join requests, invite by mobile number or email, the shop code, block and unblock) and, for admins, **Team** (invite staff, change roles, remove).
+- **Invites are matched on a verified number or email.** The app signs people in with email today, so until phone sign-in (SMS OTP) is set up in Supabase, invite customers by the email they sign in with.
 
 ## Set up Supabase
 

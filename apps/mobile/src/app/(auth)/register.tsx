@@ -56,7 +56,7 @@ export default function RegisterScreen() {
 
   return (
     <FormScreen>
-      <Body muted>Create your account to request quotations, track orders and chat with DEV Group.</Body>
+      <Body muted>Create your account. Shops that invited you show up once you sign in, and you can register your own business too.</Body>
       <FormError message={formError} />
       <TextField label="Full name" value={name} onChangeText={setName} autoComplete="name" error={errors.name} />
       <TextField

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { currentShop, requireShop, requireWorkplace } from '@/lib/current';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export type PricingType = 'fixed' | 'starting_from' | 'quote';
@@ -155,7 +156,7 @@ export function imageUrl(path: string): string {
   return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-const categoryFromRow = (r: CategoryRow): Category => ({
+export const categoryFromRow = (r: CategoryRow): Category => ({
   id: r.id,
   name: r.name,
   slug: r.slug,
@@ -192,57 +193,116 @@ export function productFromRow(r: ProductRow): Product {
 
 // --------------------------------------------------------------------------- customer catalogue
 
-const CACHE_KEY = 'catalogue.v1';
+/** One product as catalog_sync sends it (already in the person's language). */
+interface SyncProduct {
+  id: string;
+  sku: string;
+  category_id: string;
+  name: string;
+  description?: string;
+  key_features?: string[];
+  listed_price?: number | string;
+  pricing_type: PricingType;
+  tax_rate: number | string;
+  tax_note?: string;
+  unit: string;
+  status: ProductStatus;
+  specifications?: Record<string, unknown>;
+  images?: string[];
+}
+
+interface SyncResult {
+  server_time: string;
+  locale: string;
+  categories: { id: string; slug: string; name: string; sort_order: number; is_active: boolean }[];
+  products: SyncProduct[];
+  removed_product_ids: string[];
+  removed_category_ids: string[];
+}
+
+export function productFromSync(r: SyncProduct): Product {
+  return productFromRow({
+    ...r,
+    description: r.description ?? null,
+    listed_price: r.listed_price ?? null,
+    tax_note: r.tax_note ?? null,
+    specifications: r.specifications ?? null,
+    key_features: r.key_features ?? null,
+    product_images: (r.images ?? []).map((path, i) => ({ id: path, storage_path: path, alt: null, sort_order: i })),
+  });
+}
 
 interface CachedCatalogue {
   savedAt: string;
+  /** Sent back to the server so only changes come down next time. */
+  serverTime: string;
+  locale: string;
   categories: Category[];
   products: Product[];
 }
 
-async function readCache(): Promise<CachedCatalogue | null> {
+const cacheKey = (businessId: string) => `catalogue.v2.${businessId}`;
+
+async function readCache(businessId: string): Promise<CachedCatalogue | null> {
   try {
-    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    const raw = await AsyncStorage.getItem(cacheKey(businessId));
     return raw ? (JSON.parse(raw) as CachedCatalogue) : null;
   } catch {
     return null;
   }
 }
 
-async function writeCache(c: Omit<CachedCatalogue, 'savedAt'>) {
+async function writeCache(businessId: string, c: CachedCatalogue) {
   try {
-    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...c, savedAt: new Date().toISOString() }));
+    await AsyncStorage.setItem(cacheKey(businessId), JSON.stringify(c));
   } catch {
     // A full disk only costs us the offline copy.
   }
 }
 
+/** Applies a catalog_sync delta to the copy on the phone. Exported for tests. */
+export function mergeSync(old: CachedCatalogue | null, r: SyncResult): CachedCatalogue {
+  const fresh = !old || old.locale !== r.locale;
+  const cats = new Map((fresh ? [] : old.categories).map((c) => [c.id, c]));
+  for (const id of r.removed_category_ids) cats.delete(id);
+  for (const c of r.categories) cats.set(c.id, categoryFromRow(c));
+  const prods = new Map((fresh ? [] : old.products).map((x) => [x.id, x]));
+  for (const id of r.removed_product_ids) prods.delete(id);
+  for (const x of r.products) prods.set(x.id, productFromSync(x));
+  return {
+    savedAt: new Date().toISOString(),
+    serverTime: r.server_time,
+    locale: r.locale,
+    categories: [...cats.values()].filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    products: [...prods.values()].filter((x) => CUSTOMER_STATUSES.includes(x.status)).sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
 /**
- * The catalogue customers browse (C03). Each successful load is saved on the phone,
- * so the catalogue still opens without a connection (§49).
+ * The catalogue of the shop the customer is browsing (C03), in their language.
+ * The phone keeps a copy and asks only for what changed since, which matters on slow
+ * village connections; the catalogue still opens with no connection at all (§49).
  */
 export async function fetchCatalogue(): Promise<Catalogue> {
   if (!isSupabaseConfigured || !supabase) {
     return { categories: SAMPLE_CATEGORIES, products: SAMPLE_PRODUCTS, offlineSince: null };
   }
-  const [cats, prods] = await Promise.all([
-    supabase.from('categories').select(CATEGORY_COLUMNS).eq('is_active', true).order('sort_order'),
-    supabase.from('products').select(PRODUCT_COLUMNS).in('status', CUSTOMER_STATUSES).order('name'),
-  ]);
-  if (cats.error || prods.error) {
-    const cached = await readCache();
+  const { businessId } = requireShop();
+  const cached = await readCache(businessId);
+  const { data, error } = await supabase.rpc('catalog_sync', { b: businessId, since: cached?.serverTime ?? null });
+  if (error || !data) {
     if (cached) return { categories: cached.categories, products: cached.products, offlineSince: cached.savedAt };
     throw new Error('Unable to load the catalogue. Check your connection and try again.');
   }
-  const categories = (cats.data as CategoryRow[]).map(categoryFromRow);
-  const products = (prods.data as ProductRow[]).map(productFromRow);
-  await writeCache({ categories, products });
-  return { categories, products, offlineSince: null };
+  const next = mergeSync(cached, data as SyncResult);
+  await writeCache(businessId, next);
+  return { categories: next.categories, products: next.products, offlineSince: null };
 }
 
 /** One product for its detail page, plus up to four others from the same category. */
 export async function fetchProductWithRelated(id: string): Promise<{ product: Product; related: Product[]; categoryName: string } | null> {
-  const { products, categories } = await fetchCatalogue();
+  // Staff who don't buy anywhere preview products without a shop catalogue.
+  const { products, categories } = !isSupabaseConfigured || currentShop() ? await fetchCatalogue() : { products: [], categories: [] };
   let product = products.find((x) => x.id === id) ?? null;
   if (!product && isSupabaseConfigured && supabase) {
     // Not in the customer list: staff opening a draft or archived product.
@@ -264,14 +324,14 @@ function requireDb() {
 
 /** Every product, whatever its status (staff only; RLS enforces it). */
 export async function fetchAllProducts(): Promise<Product[]> {
-  const { data, error } = await requireDb().from('products').select(PRODUCT_COLUMNS).order('name');
+  const { data, error } = await requireDb().from('products').select(PRODUCT_COLUMNS).eq('business_id', requireWorkplace()).order('name');
   if (error) throw new Error('Unable to load products.');
   return (data as ProductRow[]).map(productFromRow);
 }
 
 /** Every category, including hidden ones (staff only). */
 export async function fetchAllCategories(): Promise<Category[]> {
-  const { data, error } = await requireDb().from('categories').select(CATEGORY_COLUMNS).order('sort_order');
+  const { data, error } = await requireDb().from('categories').select(CATEGORY_COLUMNS).eq('business_id', requireWorkplace()).order('sort_order');
   if (error) throw new Error('Unable to load categories.');
   return (data as CategoryRow[]).map(categoryFromRow);
 }

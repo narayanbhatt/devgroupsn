@@ -19,6 +19,7 @@ import {
 import { draftToRow, EMPTY_DRAFT, specsToRows, type ProductDraft } from '@/data/product-form';
 import { addProductPhotos, makeCoverPhoto, removeProductPhoto } from '@/data/product-photos';
 import { friendlyError } from '@/lib/errors';
+import { requireWorkplace } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 import { colors, radius, spacing, type } from '@/theme/tokens';
@@ -84,7 +85,7 @@ function Editor({ categories, product }: { categories: Category[]; product: Prod
     setNotice(null);
     const q = product
       ? supabase!.from('products').update(result.row).eq('id', product.id).select('id').single()
-      : supabase!.from('products').insert(result.row).select('id').single();
+      : supabase!.from('products').insert({ ...result.row, business_id: requireWorkplace() }).select('id').single();
     const { data, error: e } = await q;
     setBusy(false);
     if (e) return setError(e.code === '23505' ? 'Another product already uses that SKU.' : friendlyError(e));

@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { IMAGE_BUCKET } from '@/data/catalogue';
 import { fitWithin } from '@/data/product-form';
 import { base64ToBytes } from '@/lib/base64';
+import { requireWorkplace } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 
 const MAX_PHOTOS = 8;
@@ -37,7 +38,8 @@ export async function addProductPhotos(productId: string, existingCount: number,
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
     if (!saved.base64) throw new Error('Could not read the photo.');
 
-    const path = `products/${productId}/${Date.now()}-${added}.jpg`;
+    // Each business's photos live in its own folder; storage rules check that folder.
+    const path = `${requireWorkplace()}/products/${productId}/${Date.now()}-${added}.jpg`;
     const { error: upErr } = await db.storage
       .from(IMAGE_BUCKET)
       .upload(path, base64ToBytes(saved.base64), { contentType: 'image/jpeg', upsert: false });

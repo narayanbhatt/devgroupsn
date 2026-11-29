@@ -30,7 +30,7 @@ interface Header {
 /** C-Chat / A14: one conversation, newest at the bottom, with live updates while open. */
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile, isStaff, staffView } = useAuth();
+  const { profile, isStaff, staffView, shop } = useAuth();
   const staff = isStaff && staffView;
   const [conversation, setConversation] = useState<Conversation | null | undefined>(undefined);
   const [header, setHeader] = useState<Header>({ title: 'Chat', subtitle: null });
@@ -51,7 +51,7 @@ export default function ConversationScreen() {
   // Load the chat, its newest messages, and the name to show at the top.
   useEffect(() => {
     live.current = true;
-    Promise.all([fetchConversation(id), fetchMessages(id), fetchConversations().catch(() => [])])
+    Promise.all([fetchConversation(id), fetchMessages(id), fetchConversations(staff).catch(() => [])])
       .then(([c, msgs, list]) => {
         if (!live.current) return;
         setConversation(c);
@@ -179,7 +179,7 @@ export default function ConversationScreen() {
         ListEmptyComponent={
           <View style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
             <Text style={[type.body, { color: colors.textSecondary, textAlign: 'center' }]}>
-              {staff ? 'No messages yet. Write to the customer below.' : 'Send a message and the DEV Group team will reply here.'}
+              {staff ? 'No messages yet. Write to the customer below.' : `Send a message and ${shop?.name ?? 'the shop'} will reply here.`}
             </Text>
           </View>
         }
@@ -188,7 +188,8 @@ export default function ConversationScreen() {
           return (
             <View>
               {startsNewDay(messages, oldestIndex) && <Text style={styles.day}>{dayLabel(item.createdAt)}</Text>}
-              <Bubble m={item} mine={item.senderId === profile?.id} staffView={staff} customerId={conversation.customerId} />
+              <Bubble m={item} mine={item.senderId === profile?.id} staffView={staff} customerId={conversation.customerId} businessName={header.title !== 'Chat' ? header.title : (shop?.name ?? 'The shop')}
+              />
             </View>
           );
         }}
@@ -231,10 +232,22 @@ export default function ConversationScreen() {
   );
 }
 
-function Bubble({ m, mine, staffView, customerId }: { m: ChatMessage; mine: boolean; staffView: boolean; customerId: string }) {
-  // Staff see which side wrote it; customers just see "DEV Group" for every staff reply.
+function Bubble({
+  m,
+  mine,
+  staffView,
+  customerId,
+  businessName,
+}: {
+  m: ChatMessage;
+  mine: boolean;
+  staffView: boolean;
+  customerId: string;
+  businessName: string;
+}) {
+  // Staff see which side wrote it; customers just see the business's name on every staff reply.
   const fromCustomer = m.senderId === customerId;
-  const who = mine ? null : staffView ? (fromCustomer ? 'Customer' : 'DEV team') : fromCustomer ? null : 'DEV Group';
+  const who = mine ? null : staffView ? (fromCustomer ? 'Customer' : 'Team') : fromCustomer ? null : businessName;
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
       {who && <Text style={[type.caption, { color: colors.brandSecondary, fontWeight: '700' }]}>{who}</Text>}

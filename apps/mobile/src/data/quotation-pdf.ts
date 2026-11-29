@@ -4,22 +4,19 @@ import { Platform } from 'react-native';
 
 import { fetchEnquiry, fetchQuotation } from '@/data/enquiries';
 import { quotationHtml, type QuotationDoc } from '@/lib/quotation-html';
-import { supabase } from '@/lib/supabase';
+import { fetchBusiness, letterhead } from '@/data/business';
 
 async function buildDoc(quotationId: string): Promise<QuotationDoc> {
   const q = await fetchQuotation(quotationId);
   if (!q) throw new Error('Quotation not found.');
-  const [enquiry, cfg] = await Promise.all([
-    fetchEnquiry(q.enquiryId),
-    supabase!.from('app_config').select('value').eq('key', 'company_details').maybeSingle(),
-  ]);
+  const [enquiry, business] = await Promise.all([fetchEnquiry(q.enquiryId), fetchBusiness(q.businessId)]);
   return {
     number: q.number,
     version: q.version,
     status: q.status,
     issuedOn: q.sentAt,
     validUntil: q.validUntil,
-    company: { name: 'DEV Group', ...((cfg.data?.value as object) ?? {}) },
+    company: letterhead(business),
     customer: {
       name: enquiry?.customerName ?? null,
       organization: enquiry?.organizationName ?? null,

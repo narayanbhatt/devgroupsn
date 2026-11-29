@@ -19,7 +19,7 @@ interface Lists {
 
 /** Orders tab (C08): orders first, then enquiries and their quotations. */
 export default function OrdersScreen() {
-  const { profile } = useAuth();
+  const { profile, shop } = useAuth();
   const { count } = useBasket();
   const { sent } = useLocalSearchParams<{ sent?: string }>();
   const [lists, setLists] = useState<Lists | null>(null);
@@ -40,7 +40,9 @@ export default function OrdersScreen() {
     return () => {
       cancelled = true;
     };
-  }, [profile]);
+    // The shop is read inside the fetches; reload when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, shop?.key]);
   useFocusEffect(load);
 
   if (!isSupabaseConfigured) {

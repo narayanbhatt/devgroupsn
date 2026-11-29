@@ -176,7 +176,7 @@ export function quotationHtml(q: QuotationDoc): string {
 ${draft ? '<div class="watermark">DRAFT</div>' : ''}
 <header>
   <div>
-    <div class="brand">${esc(c.name || 'DEV Group')}</div>
+    <div class="brand">${esc(c.name || 'Seller')}</div>
     <div class="company">${companyLines.map(esc).join('<br>')}${c.gstin ? `<br>GSTIN: <strong>${esc(c.gstin)}</strong>` : ''}</div>
   </div>
   <div class="doc">
@@ -230,7 +230,7 @@ ${lines}
 ${q.terms ? `<section class="terms"><div class="label">Terms and conditions</div>${multiline(q.terms)}</section>` : ''}
 ${q.notes ? `<section class="terms"><div class="label">Notes</div>${multiline(q.notes)}</section>` : ''}
 
-<div class="sign"><div>For <strong>${esc(c.name || 'DEV Group')}</strong><div class="space"></div>Authorised signatory</div></div>
+<div class="sign"><div>For <strong>${esc(c.name || 'Seller')}</strong><div class="space"></div>Authorised signatory</div></div>
 <footer>Prices in Indian Rupees. This quotation is computer generated.</footer>
 </body></html>`;
 }

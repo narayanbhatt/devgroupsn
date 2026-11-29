@@ -12,9 +12,9 @@ export function subjectLabel(type: ChatSubject, number: string | null): string {
   return 'General';
 }
 
-/** Customers are always talking to DEV Group; staff see the customer's name. */
-export function chatTitle(c: { customerName: string }, staff: boolean) {
-  return staff ? c.customerName : 'DEV Group';
+/** Customers see the business they are talking to; staff see the customer's name. */
+export function chatTitle(c: { customerName: string; businessName?: string | null }, staff: boolean) {
+  return staff ? c.customerName : c.businessName || 'The shop';
 }
 
 /**
