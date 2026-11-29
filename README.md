@@ -50,19 +50,35 @@ Database tests need an empty Postgres 15+ database:
 DATABASE_URL=postgresql://postgres@localhost/devtest ./supabase/tests/run.sh
 ```
 
+## Backend: Digitell marketplace
+
+The database is moving from one company (DEV Group) to Digitell, a marketplace where many small businesses each run their own catalogue, quotations, orders and chat. The two Digitell migrations (`20261129150000_businesses.sql`, `20261129150100_onboarding.sql`) explain the model at the top of each file. In short:
+
+- **A person exists once.** Staff roles (`business_members`), customer links (`business_customers`) and Digitell admin rights (`platform_admins`) are separate rows tying that person to a business. The same phone number can be staff at one business and a customer of several others, and no business can see the others.
+- **Businesses are first-class.** Anyone signed in can apply (`apply_for_business`); a Digitell admin approves it (`review_business`). Before approval a business can set up its catalogue and staff, but not take customers.
+- **Customers can't sign themselves up.** A customer link exists only after the person accepts a business's invite (`invite_customer`, `bulk_invite_customers`, `accept_invite`) or uses its link or QR code (`create_invite_link`, `join_with_code`), with staff approval unless the link is a limited open one.
+- **Businesses can buy from businesses.** An invite or code can be accepted for one of your businesses (`as_business`). Its owner, admins and staff with the `purchaser` role then buy for it. A customer who registers their own business can bring their suppliers along (`bring_suppliers`, `buy_as_business`).
+- **Every business-owned row carries `business_id`**, copied from its parent by the database, with composite foreign keys so rows can't point across businesses.
+- **Slow connections and Hindi:** `my_context()` loads everything the app needs at start-up in one call; `catalog_sync(business, since, locale)` sends only what changed, in English or Hindi; errors carry a short code in their hint (for example `invite.already_customer`) for the app to translate; invite messages are queued in `notification_outbox` for an SMS or WhatsApp sender.
+
+`supabase/tests/isolation_test.sql` checks that two businesses sharing a customer and a member of staff can't read each other's rows in any table. The upgrade check in `run.sh` rebuilds a single-company database and confirms it moves in as business one.
+
+**The mobile app has not been updated for this yet.** It still reads `staff_roles` and `app_config`, so don't apply these migrations to the live DEV Group project until the app's Digitell release is ready.
+
 ## Set up Supabase
 
-The development project (`cprqpquftrqvohbfngvf`) already has every migration and the seed applied. For a new project (staging, production):
+The development project (`cprqpquftrqvohbfngvf`) runs the single-company DEV Group schema (every migration before `20261129`). For a new Digitell project:
 
 1. Create a project at supabase.com.
-2. Apply `supabase/migrations/*.sql` in order, then `supabase/seed.sql` (Supabase CLI `supabase db push`, or the SQL editor).
-3. Put the project URL and **anon** key in `apps/mobile/.env` for local runs. CI builds use the values in `.github/workflows/ci.yml`, which repository variables of the same names override.
-4. Authentication > Sign In / Providers > Email: keep "Confirm email" on.
-5. Authentication > Emails: the app asks for a 6-digit code, so the **Confirm signup** and **Reset password** templates must include `{{ .Token }}`, for example `<p>Your DEV Group code is <strong>{{ .Token }}</strong></p>`.
-6. Supabase's built-in email sender only reaches project team members and a few emails an hour. Before real customers sign up, add your own SMTP sender under Authentication > Emails > SMTP settings.
-7. Make the first super admin after they sign up in the app: `insert into public.staff_roles (user_id, role) select id, 'super_admin' from public.profiles where email = '<their email>';` Further staff roles are granted in the app under Staff > Settings.
+2. Apply `supabase/migrations/*.sql` in order (Supabase CLI `supabase db push`, or the SQL editor). On a database that already holds DEV Group data, the first Digitell migration moves it in as business one: staff keep their roles, customers become accepted customers, super admins become Digitell admins, and numbering carries on.
+3. `supabase/seed.sql` is demo data for local development and tests (DEV Group as a business with its catalogue). Don't run it on production.
+4. Put the project URL and **anon** key in `apps/mobile/.env` for local runs. CI builds use the values in `.github/workflows/ci.yml`, which repository variables of the same names override.
+5. Authentication: turn on phone sign-in (SMS provider such as MSG91 or Twilio, with DLT-registered templates) and keep email with "Confirm email" on. Invites match a person by their **verified** phone or email.
+6. Authentication > Emails: the app asks for a 6-digit code, so the **Confirm signup** and **Reset password** templates must include `{{ .Token }}`.
+7. Supabase's built-in email sender only reaches project team members and a few emails an hour. Add your own SMTP sender before real users arrive.
+8. Make the first Digitell admin after they sign up: `insert into public.platform_admins (user_id) select id from public.profiles where email = '<their email>';`
 
-Product photos live in the public `product-images` storage bucket (created by a migration). Catalogue admins add them from the product editor in the app (Staff > Catalog); the app shrinks each photo to at most 1600px before uploading.
+Product photos live in the public `product-images` storage bucket under `<business id>/…`; business logos in `business-assets` under `<business id>/…`. Catalogue admins add photos from the product editor in the app (Staff > Catalog); the app shrinks each photo to at most 1600px before uploading.
 
 Sign in with Google is deferred.
 

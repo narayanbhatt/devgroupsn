@@ -1,33 +1,53 @@
--- Real DEV Group catalogue (design doc section 3). Prices are listed defaults only.
-insert into public.categories (slug, name, sort_order) values
-  ('furniture', 'Furniture', 1),
-  ('sanitation', 'Sanitation', 2),
-  ('lighting', 'Lighting', 3),
-  ('solar', 'Solar', 4),
-  ('utility', 'Utility', 5),
-  ('services', 'Services', 6)
-on conflict (slug) do nothing;
+-- Demo data for local development and the database tests: DEV Group as a business on
+-- Digitell, with its real catalogue (design doc section 3). Prices are listed defaults only.
+-- Don't run this on the production Digitell project: real businesses register in the app,
+-- and DEV Group's own data arrives through the migration (see README).
 
-insert into public.products (sku, name, category_id, listed_price, tax_note, status)
-select v.sku, v.name, c.id, v.price, v.tax_note, 'published'
+-- A stand-in owner, so the business has one. Sign-in is not possible with this account.
+insert into auth.users (id, email, raw_user_meta_data)
+values ('d0000000-0000-4000-8000-0000000000aa', 'owner@devgroup.invalid', '{"full_name": "DEV Group owner"}')
+on conflict (id) do nothing;
+
+insert into public.businesses (id, name, legal_name, category, phone, address_line1, city, state, pincode,
+  status, owner_id, number_prefixes, plan, approved_at, default_locale)
+values ('d0000000-0000-4000-8000-000000000001', 'DEV Group', 'DEV Group', 'Public infrastructure supplies',
+  '+917897593597', 'Bhiti Rawat, Sahjanwa', 'Gorakhpur', 'Uttar Pradesh', '273209',
+  'active', 'd0000000-0000-4000-8000-0000000000aa',
+  '{"enquiry": "ENQ", "quotation": "Q", "order": "DG"}', 'founding', now(), 'hi')
+on conflict (id) do nothing;
+insert into public.business_kyc (business_id) values ('d0000000-0000-4000-8000-000000000001') on conflict do nothing;
+insert into public.business_members (business_id, user_id, roles)
+values ('d0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-0000000000aa', '{admin}')
+on conflict do nothing;
+
+insert into public.categories (business_id, slug, name, sort_order, translations)
+select 'd0000000-0000-4000-8000-000000000001', v.slug, v.name, v.sort_order, jsonb_build_object('hi', jsonb_build_object('name', v.hi))
 from (values
-  ('FUR-RCC-BENCH', 'RCC Bench', 'furniture', 2200, '+ Tax'),
-  ('FUR-SCHOOL-BENCH', 'School Bench', 'furniture', 2200, '+ Tax'),
-  ('SAN-DUSTBIN', 'Dustbin', 'sanitation', 900, '+ GST'),
-  ('SAN-FOGGER', 'Fogging Machine', 'sanitation', 17600, '+ Tax'),
-  ('LGT-STREET-45W', 'Street Light 45W', 'lighting', 750, '+ GST'),
-  ('LGT-HIGHMAST', 'High Mast Complete Set', 'lighting', 29500, '+ Tax'),
-  ('LGT-DESIGNER-POLE', 'Designer Pole', 'lighting', 4500, '+ Tax'),
-  ('SOL-COMPLETE-SET', 'Solar Complete Set', 'solar', 5500, '+ Tax'),
-  ('UTL-HAND-CART', 'Hand Cart / Thela', 'utility', 2800, '+ Tax'),
-  ('UTL-GRASS-CUTTER', 'Grass Cutter Machine', 'utility', 7400, '+ Tax')
-) as v (sku, name, slug, price, tax_note)
-join public.categories c on c.slug = v.slug
-on conflict (sku) do nothing;
+  ('furniture', 'Furniture', 1, 'फ़र्नीचर'),
+  ('sanitation', 'Sanitation', 2, 'स्वच्छता'),
+  ('lighting', 'Lighting', 3, 'प्रकाश व्यवस्था'),
+  ('solar', 'Solar', 4, 'सौर ऊर्जा'),
+  ('utility', 'Utility', 5, 'उपयोगी सामान'),
+  ('services', 'Services', 6, 'सेवाएँ')
+) as v (slug, name, sort_order, hi)
+on conflict (business_id, slug) do nothing;
 
-insert into public.app_config (key, value) values
-  ('quotation_defaults', '{"validity_days": 30, "gst_rate": 18, "terms": "Prices are valid until the date shown. Taxes as applicable."}')
-on conflict (key) do nothing;
+insert into public.products (business_id, sku, name, category_id, listed_price, tax_note, status, translations)
+select c.business_id, v.sku, v.name, c.id, v.price, v.tax_note, 'published', jsonb_build_object('hi', jsonb_build_object('name', v.hi))
+from (values
+  ('FUR-RCC-BENCH', 'RCC Bench', 'furniture', 2200, '+ Tax', 'आरसीसी बेंच'),
+  ('FUR-SCHOOL-BENCH', 'School Bench', 'furniture', 2200, '+ Tax', 'स्कूल बेंच'),
+  ('SAN-DUSTBIN', 'Dustbin', 'sanitation', 900, '+ GST', 'कूड़ेदान'),
+  ('SAN-FOGGER', 'Fogging Machine', 'sanitation', 17600, '+ Tax', 'फॉगिंग मशीन'),
+  ('LGT-STREET-45W', 'Street Light 45W', 'lighting', 750, '+ GST', 'स्ट्रीट लाइट 45W'),
+  ('LGT-HIGHMAST', 'High Mast Complete Set', 'lighting', 29500, '+ Tax', 'हाई मास्ट पूरा सेट'),
+  ('LGT-DESIGNER-POLE', 'Designer Pole', 'lighting', 4500, '+ Tax', 'डिज़ाइनर पोल'),
+  ('SOL-COMPLETE-SET', 'Solar Complete Set', 'solar', 5500, '+ Tax', 'सोलर पूरा सेट'),
+  ('UTL-HAND-CART', 'Hand Cart / Thela', 'utility', 2800, '+ Tax', 'हाथ ठेला'),
+  ('UTL-GRASS-CUTTER', 'Grass Cutter Machine', 'utility', 7400, '+ Tax', 'घास काटने की मशीन')
+) as v (sku, name, slug, price, tax_note, hi)
+join public.categories c on c.slug = v.slug and c.business_id = 'd0000000-0000-4000-8000-000000000001'
+on conflict (business_id, sku) do nothing;
 
 -- Descriptions, key features and photos from devgroupsn.com (product list as of 2026-11-23).
 update public.products p
@@ -44,7 +64,7 @@ from (values
   ('FUR-SCHOOL-BENCH', 'Durable steel school bench with desk for classrooms and educational institutions. Anti-corrosion finish with ergonomic seating design.', array['Ergonomic seating', 'Anti-corrosion finish', 'Durable steel frame', 'Multiple sizes available', 'Easy assembly']),
   ('LGT-DESIGNER-POLE', 'Aesthetically crafted decorative street and garden light pole. Enhances visual appeal of parks, promenades and urban spaces.', array['Premium aesthetic design', 'High-strength steel', 'Anti-corrosion coating', 'Multiple heights available', 'Custom designs possible'])
 ) as v (sku, description, features)
-where p.sku = v.sku and p.description is null;
+where p.sku = v.sku and p.business_id = 'd0000000-0000-4000-8000-000000000001' and p.description is null;
 
 -- Photos are linked from the website until staff upload their own in the app.
 insert into public.product_images (product_id, storage_path, alt, sort_order)
@@ -61,5 +81,5 @@ from (values
   ('FUR-SCHOOL-BENCH', 'https://devgroupsn.com/images/pro8.jpeg', 'School Bench'),
   ('LGT-DESIGNER-POLE', 'https://devgroupsn.com/images/pro3.jpeg', 'Designer Pole')
 ) as v (sku, url, alt)
-join public.products p on p.sku = v.sku
+join public.products p on p.sku = v.sku and p.business_id = 'd0000000-0000-4000-8000-000000000001'
 where not exists (select 1 from public.product_images i where i.product_id = p.id);
