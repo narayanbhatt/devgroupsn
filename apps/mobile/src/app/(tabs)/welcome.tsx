@@ -17,7 +17,7 @@ const CLOSED: EnquiryStatus[] = ['converted_to_order', 'rejected', 'cancelled', 
 
 /** C02 Welcome: what's in progress first (§10). The catalogue is the first tab. */
 export default function WelcomeScreen() {
-  const { profile } = useAuth();
+  const { profile, shop } = useAuth();
   const { count } = useBasket();
   const [enquiries, setEnquiries] = useState<EnquirySummary[] | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
@@ -35,7 +35,9 @@ export default function WelcomeScreen() {
       return () => {
         cancelled = true;
       };
-    }, [profile]),
+      // The shop is read inside the fetches; reload when it changes.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [profile, shop?.key]),
   );
 
   const open = (enquiries ?? []).filter((e) => !CLOSED.includes(e.status));

@@ -45,9 +45,10 @@ export function ChatButton({
   );
 }
 
-/** The chat list for either side: customers see their chats with DEV, staff see every customer. */
+/** The chat list for either side: customers see their chats with the shop, staff see every customer of their business. */
 export function ConversationList({ staff }: { staff?: boolean }) {
-  const { profile } = useAuth();
+  const { profile, shop, workplace } = useAuth();
+  const shopName = shop?.name ?? 'the shop';
   const [list, setList] = useState<ConversationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -55,7 +56,7 @@ export function ConversationList({ staff }: { staff?: boolean }) {
   const load = useCallback(() => {
     if (!isSupabaseConfigured) return;
     let cancelled = false;
-    fetchConversations()
+    fetchConversations(staff)
       .then((l) => {
         if (cancelled) return;
         // Customers see empty chats they opened; staff only see chats with messages.
@@ -67,7 +68,8 @@ export function ConversationList({ staff }: { staff?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [staff]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staff, shop?.key, workplace?.businessId]);
   useFocusEffect(load);
 
   if (!isSupabaseConfigured) return <EmptyState title="Chat" hint="Connect the app to the server to chat." />;
@@ -94,7 +96,7 @@ export function ConversationList({ staff }: { staff?: boolean }) {
       ListHeaderComponent={
         !staff && !hasGeneral && list.length > 0 ? (
           <View style={{ marginBottom: spacing.sm }}>
-            <SecondaryButton label="+ New message to DEV Group" onPress={() => goToChat('general')} />
+            <SecondaryButton label={`+ New message to ${shopName}`} onPress={() => goToChat('general')} />
           </View>
         ) : undefined
       }
@@ -104,7 +106,7 @@ export function ConversationList({ staff }: { staff?: boolean }) {
         ) : (
           <View style={{ gap: spacing.lg }}>
             <EmptyState
-              title="Chat with DEV Group"
+              title={`Chat with ${shopName}`}
               hint="Ask about products, prices, delivery or anything else. You can also chat about a specific enquiry or order from its page."
             />
             <CTAButton label="Send a message" onPress={() => goToChat('general')} />

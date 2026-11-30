@@ -22,7 +22,7 @@ export default function QuotationScreen() {
   const { state, retry, refresh } = useAsync(() => fetchQuotation(id), `${id}:${attempt}`);
   useRefreshOnFocus(refresh);
 
-  // Opening the quotation tells DEV Group it has been seen.
+  // Opening the quotation tells the business it has been seen.
   useEffect(() => {
     supabase?.rpc('mark_quotation_viewed', { q: id }).then(() => undefined);
   }, [id]);
@@ -92,7 +92,7 @@ function Answer({ q, onChanged }: { q: Quotation; onChanged: () => void }) {
 
         {q.notes ? (
           <View>
-            <SectionTitle>Notes from DEV Group</SectionTitle>
+            <SectionTitle>Notes from the business</SectionTitle>
             <Body>{q.notes}</Body>
           </View>
         ) : null}

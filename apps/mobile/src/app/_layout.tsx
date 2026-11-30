@@ -22,7 +22,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { initializing, session, recoveryPending, isStaff, staffView } = useAuth();
+  const { initializing, session, recoveryPending, isStaff, staffView, shops, workplaces } = useAuth();
   // The app draws edge to edge on Android, so keep every pushed screen's content above the
   // on-screen navigation buttons. The tab groups already sit above them via their tab bar.
   const { bottom } = useSafeAreaInsets();
@@ -31,7 +31,10 @@ function RootNavigator() {
 
   // Demo mode (no Supabase configured) skips sign-in and shows sample data.
   const signedIn = !isSupabaseConfigured || (session != null && !recoveryPending);
-  const showStaff = signedIn && isStaff && staffView;
+  // Nobody has onboarded them yet: show invites, the code box and business registration.
+  const unlinked = isSupabaseConfigured && signedIn && shops.length === 0 && workplaces.length === 0;
+  // Staff who don't buy anywhere only have the staff side.
+  const showStaff = signedIn && !unlinked && isStaff && (staffView || shops.length === 0);
 
   return (
     <Stack
@@ -45,7 +48,10 @@ function RootNavigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !showStaff}>
+      <Stack.Protected guard={unlinked}>
+        <Stack.Screen name="(start)/index" options={{ title: 'Digitell' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !unlinked && !showStaff}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: TABS_CONTENT }} />
       </Stack.Protected>
       <Stack.Protected guard={showStaff}>
@@ -55,8 +61,13 @@ function RootNavigator() {
         <Stack.Screen name="staff-enquiry/[id]" options={{ title: 'Enquiry' }} />
         <Stack.Screen name="staff-quotation/[id]" options={{ title: 'Quotation' }} />
         <Stack.Screen name="staff-order/[id]" options={{ title: 'Order' }} />
+        <Stack.Screen name="staff-customers" options={{ title: 'Customers' }} />
+        <Stack.Screen name="staff-team" options={{ title: 'Team' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="connect" options={{ title: 'Join a shop' }} />
+        <Stack.Screen name="business-register" options={{ title: 'Register your business' }} />
+        <Stack.Screen name="switch" options={{ title: 'Switch business', presentation: 'modal' }} />
         <Stack.Screen name="product/[id]" options={{ title: 'Product' }} />
         <Stack.Screen name="enquiry/index" options={{ title: 'Your enquiry' }} />
         <Stack.Screen name="enquiry/details" options={{ title: 'Enquiry details' }} />
@@ -76,7 +87,7 @@ function RootNavigator() {
 function Splash() {
   return (
     <View style={styles.splash}>
-      <Text style={styles.brand}>DEV GROUP</Text>
+      <Text style={styles.brand}>DIGITELL</Text>
       <ActivityIndicator color={colors.brandSecondary} style={{ marginTop: spacing.xl }} />
     </View>
   );

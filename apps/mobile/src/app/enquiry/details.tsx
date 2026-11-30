@@ -8,6 +8,7 @@ import { parseIndianDate } from '@/data/commercial';
 import { useAuth, type Profile } from '@/lib/auth';
 import { useBasket } from '@/lib/basket';
 import { friendlyError } from '@/lib/errors';
+import { requireShop } from '@/lib/current';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 import { isEmail, isIndianMobile } from '@/lib/validation';
@@ -28,7 +29,11 @@ interface Address {
 
 async function loadChoices(userId: string) {
   const [orgs, addrs] = await Promise.all([
-    supabase!.from('organization_members').select('organizations(id, name, department)').eq('user_id', userId),
+    supabase!
+      .from('organization_members')
+      .select('organizations!inner(id, name, department)')
+      .eq('user_id', userId)
+      .eq('organizations.business_id', requireShop().businessId),
     supabase!.from('addresses').select('id, label, line1, city, pincode').order('created_at'),
   ]);
   if (orgs.error || addrs.error) throw new Error('Unable to load your details.');
@@ -92,6 +97,8 @@ function Form({ profile, orgs, addresses }: { profile: Profile; orgs: Org[]; add
     setError(null);
     const { data, error: e } = await supabase!.rpc('submit_enquiry', {
       details: {
+        business_id: requireShop().businessId,
+        buyer_business_id: requireShop().asBusinessId ?? '',
         project_name: f.projectName,
         contact_person: f.contactPerson,
         phone: f.phone,

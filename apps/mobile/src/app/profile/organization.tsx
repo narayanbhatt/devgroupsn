@@ -5,6 +5,7 @@ import { ChoiceField, FormError, FormScreen, TextField } from '@/components/form
 import { Body, CTAButton, ErrorState, LoadingState } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { requireShop } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 import { isGstin } from '@/lib/validation';
 
@@ -44,8 +45,9 @@ export default function OrganizationScreen() {
     (async () => {
       const { data, error: e } = await supabase!
         .from('organization_members')
-        .select('role, organizations(id, name, type, gstin, department)')
+        .select('role, organizations!inner(id, name, type, gstin, department)')
         .eq('user_id', profile!.id)
+        .eq('organizations.business_id', requireShop().businessId)
         .limit(1)
         .maybeSingle();
       if (cancelled) return;
@@ -75,7 +77,7 @@ export default function OrganizationScreen() {
     const values = { name: name.trim(), type: orgType, gstin: g || null, department: department.trim() || null };
     const { error: e } = org
       ? await supabase!.from('organizations').update(values).eq('id', org.id)
-      : await supabase!.from('organizations').insert(values);
+      : await supabase!.from('organizations').insert({ ...values, business_id: requireShop().businessId });
     setBusy(false);
     if (e) return setError(friendlyError(e));
     router.back();

@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Body, H1, SectionTitle } from '@/components/ui';
+import { leaveBusiness } from '@/data/business';
 import { useAuth } from '@/lib/auth';
+import { friendlyError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { colors, minTouch, radius, spacing, type } from '@/theme/tokens';
 
@@ -17,7 +19,22 @@ const TYPE_LABEL: Record<string, string> = {
 
 /** C13 Profile / Organization. */
 export default function ProfileScreen() {
-  const { profile, isStaff, setStaffView, signOut } = useAuth();
+  const { profile, isStaff, setStaffView, signOut, shop, shops, workplaces, invites, refreshProfile } = useAuth();
+
+  function onLeave() {
+    if (!shop) return;
+    Alert.alert(`Leave ${shop.name}?`, 'You won’t see their catalogue any more. Your past orders stay. To come back, the shop must invite you again.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () =>
+          leaveBusiness(shop.businessId, shop.asBusinessId)
+            .then(refreshProfile)
+            .catch((e: unknown) => Alert.alert('Could not leave', e instanceof Error ? e.message : friendlyError(e))),
+      },
+    ]);
+  }
 
   if (!isSupabaseConfigured) {
     return (
@@ -35,6 +52,18 @@ export default function ProfileScreen() {
       <Body muted>
         {profile?.email} · {TYPE_LABEL[profile?.customer_type ?? 'individual']}
       </Body>
+
+      <SectionTitle>Shops</SectionTitle>
+      <View style={styles.group}>
+        {shops.length + workplaces.length > 1 && <Row icon="swap-horizontal-outline" label="Switch shop" href="/switch" />}
+        <Row
+          icon="qr-code-outline"
+          label={invites.length > 0 ? `Invites and shop codes (${invites.length} new)` : 'Join a shop with a code'}
+          href="/connect"
+        />
+        <Row icon="storefront-outline" label="Register your business" href="/business-register" />
+        {shop && <Row icon="exit-outline" label={`Leave ${shop.name}`} onPress={onLeave} last />}
+      </View>
 
       <SectionTitle>Account</SectionTitle>
       <View style={styles.group}>

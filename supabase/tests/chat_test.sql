@@ -7,26 +7,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@example.com', '{"full_name":"Alice"}'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@example.com', '{"full_name":"Bob"}'),
   ('00000000-0000-0000-0000-0000000000a1', 'om@example.com', '{"full_name":"Om"}');
-insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-0000000000a1', 'order_manager');
 
-create function pg_temp.check(ok boolean, what text) returns void language plpgsql as $$
-begin
-  if not coalesce(ok, false) then raise exception 'FAILED: %', what; end if;
-  raise notice 'ok - %', what;
-end $$;
-grant execute on function pg_temp.check(boolean, text) to anon, authenticated;
-create table pg_temp.ids (k text primary key, v uuid);
-grant all on pg_temp.ids to authenticated;
-create function pg_temp.id(key text) returns uuid language sql as $$ select v from pg_temp.ids where k = key $$;
-grant execute on function pg_temp.id(text) to authenticated;
-create function pg_temp.fails(sql text) returns boolean language plpgsql as $$
-begin
-  execute sql;
-  return false;
-exception when others then
-  return true;
-end $$;
-grant execute on function pg_temp.fails(text) to authenticated;
+\ir helpers.sql
+-- Alice and Bob are DEV Group customers; staff work at DEV Group.
+select pg_temp.make_customer(pg_temp.dev(), '00000000-0000-0000-0000-00000000000a'), pg_temp.make_customer(pg_temp.dev(), '00000000-0000-0000-0000-00000000000b');
+select pg_temp.make_staff(pg_temp.dev(), '00000000-0000-0000-0000-0000000000a1', '{order_manager}');
 
 -- ------------------------------------------------------------ Alice opens chats
 set local role authenticated;
@@ -100,7 +85,7 @@ select public.mark_conversation_read(pg_temp.id('about_enq'));
 select pg_temp.check((select unread from public.list_conversations() where id = pg_temp.id('about_enq')) = 0,
   'reading the chat clears unread');
 select public.send_message(pg_temp.id('about_enq'), 'Yes. Production now finishes on 28 Nov.');
-select pg_temp.check(public.open_conversation('general', null, '00000000-0000-0000-0000-00000000000a') = pg_temp.id('general'),
+select pg_temp.check(public.open_conversation('general', null, '00000000-0000-0000-0000-00000000000a', pg_temp.dev()) = pg_temp.id('general'),
   'staff can open a general chat with a customer');
 reset role;
 

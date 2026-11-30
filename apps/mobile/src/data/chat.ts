@@ -2,6 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { DOCUMENT_BUCKET, type PickedFile } from '@/data/documents';
 import { safeFileName } from '@/data/order-rules';
+import { currentShop, currentWorkplace } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 
 export type ChatSubject = 'general' | 'enquiry' | 'order';
@@ -10,6 +11,8 @@ export interface ConversationSummary {
   id: string;
   customerId: string;
   customerName: string;
+  /** The business on the other side, shown to customers. */
+  businessName: string | null;
   subjectType: ChatSubject;
   subjectId: string | null;
   subjectNumber: string | null;
@@ -50,6 +53,7 @@ const summaryFrom = (r: any): ConversationSummary => ({
   id: r.id,
   customerId: r.customer_id,
   customerName: r.customer_name ?? 'Customer',
+  businessName: r.business_name ?? null,
   subjectType: r.subject_type,
   subjectId: r.subject_id,
   subjectNumber: r.subject_number,
@@ -72,8 +76,9 @@ export const messageFrom = (r: any): ChatMessage => ({
 });
 
 /** Chats the signed-in person can see, newest first, with unread counts. */
-export async function fetchConversations(): Promise<ConversationSummary[]> {
-  const { data, error } = await db().rpc('list_conversations');
+export async function fetchConversations(staff = false): Promise<ConversationSummary[]> {
+  const business = staff ? currentWorkplace() : (currentShop()?.businessId ?? null);
+  const { data, error } = await db().rpc('list_conversations', { business });
   if (error) throw new Error('Unable to load your chats.');
   return (data ?? []).map(summaryFrom);
 }
@@ -84,6 +89,8 @@ export async function openConversation(kind: ChatSubject = 'general', ref?: stri
     kind,
     ref: ref ?? null,
     for_customer: forCustomer ?? null,
+    // A general chat needs to know which business it is with; other chats take it from their subject.
+    business: kind === 'general' ? (forCustomer ? currentWorkplace() : (currentShop()?.businessId ?? null)) : null,
   });
   if (error) throw new Error(error.message || 'Unable to open the chat.');
   return data as string;

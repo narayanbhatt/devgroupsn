@@ -60,7 +60,7 @@ export default function SignInScreen() {
       <CTAButton label={busy ? 'Signing in…' : 'Sign in'} onPress={onSignIn} disabled={busy} />
       <LinkButton label="Forgot password?" onPress={() => router.push('/forgot')} />
       <View style={{ flex: 1 }} />
-      <LinkButton label="New to DEV Group? Create an account" onPress={() => router.replace('/register')} />
+      <LinkButton label="New to Digitell? Create an account" onPress={() => router.replace('/register')} />
     </FormScreen>
   );
 }

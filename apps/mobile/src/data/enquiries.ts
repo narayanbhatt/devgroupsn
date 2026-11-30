@@ -1,5 +1,6 @@
 import type { EnquiryStatus, QuotationStatus } from '@/data/commercial';
 import { fetchDocuments, type DocumentFile } from '@/data/orders';
+import { requireShop, requireWorkplace } from '@/lib/current';
 import { supabase } from '@/lib/supabase';
 
 export interface EnquiryItem {
@@ -30,6 +31,7 @@ export interface QuotationItem {
 
 export interface Quotation {
   id: string;
+  businessId: string;
   number: string;
   version: number;
   enquiryId: string;
@@ -111,6 +113,7 @@ const summaryFrom = (r: any): EnquirySummary => ({
 
 export const quotationFrom = (r: any): Quotation => ({
   id: r.id,
+  businessId: r.business_id,
   number: r.quotation_number,
   version: r.version,
   enquiryId: r.enquiry_id,
@@ -151,20 +154,25 @@ const SUMMARY_COLUMNS =
   'id, enquiry_number, status, project_name, submitted_at, enquiry_items(count), customer:profiles!enquiries_customer_id_fkey(full_name), organization:organizations(name)';
 export const QUOTATION_COLUMNS = '*, quotation_items(*)';
 
-/** The signed-in customer's enquiries, newest first (RLS limits them to their own and their organization's). */
+/** The signed-in customer's enquiries at the current shop, newest first. */
 export async function fetchMyEnquiries(userId: string): Promise<EnquirySummary[]> {
-  const { data, error } = await db()
-    .from('enquiries')
-    .select(SUMMARY_COLUMNS)
-    .eq('customer_id', userId)
-    .order('submitted_at', { ascending: false });
+  const shop = requireShop();
+  let q = db().from('enquiries').select(SUMMARY_COLUMNS).eq('business_id', shop.businessId);
+  // Buying for one of their businesses shows that business's enquiries, whoever in it sent them.
+  q = shop.asBusinessId ? q.eq('buyer_business_id', shop.asBusinessId) : q.eq('customer_id', userId).is('buyer_business_id', null);
+  const { data, error } = await q.order('submitted_at', { ascending: false });
   if (error) throw new Error('Unable to load your enquiries.');
   return data.map(summaryFrom);
 }
 
-/** Every enquiry, for staff. */
+/** Every enquiry at the business the staff member is working for. */
 export async function fetchAllEnquiries(): Promise<EnquirySummary[]> {
-  const { data, error } = await db().from('enquiries').select(SUMMARY_COLUMNS).order('submitted_at', { ascending: false }).limit(500);
+  const { data, error } = await db()
+    .from('enquiries')
+    .select(SUMMARY_COLUMNS)
+    .eq('business_id', requireWorkplace())
+    .order('submitted_at', { ascending: false })
+    .limit(500);
   if (error) throw new Error('Unable to load enquiries.');
   return data.map(summaryFrom);
 }

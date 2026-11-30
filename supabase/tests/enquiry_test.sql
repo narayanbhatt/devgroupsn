@@ -8,18 +8,12 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000b', 'bob@example.com', '{"full_name":"Bob"}'),
   ('00000000-0000-0000-0000-0000000000a1', 'om@example.com', '{"full_name":"Om"}'),
   ('00000000-0000-0000-0000-00000000000c', 'cat@example.com', '{}');
-insert into public.staff_roles (user_id, role) values
-  ('00000000-0000-0000-0000-0000000000a1', 'order_manager'),
-  ('00000000-0000-0000-0000-00000000000c', 'catalog_admin');
 
-create function pg_temp.check(ok boolean, what text) returns void language plpgsql as $$
-begin
-  if not coalesce(ok, false) then raise exception 'FAILED: %', what; end if;
-  raise notice 'ok - %', what;
-end $$;
-grant execute on function pg_temp.check(boolean, text) to anon, authenticated;
-create table pg_temp.ids (k text primary key, v uuid);
-grant all on pg_temp.ids to authenticated;
+\ir helpers.sql
+-- Alice and Bob are DEV Group customers; staff work at DEV Group.
+select pg_temp.make_customer(pg_temp.dev(), '00000000-0000-0000-0000-00000000000a'), pg_temp.make_customer(pg_temp.dev(), '00000000-0000-0000-0000-00000000000b');
+select pg_temp.make_staff(pg_temp.dev(), '00000000-0000-0000-0000-0000000000a1', '{order_manager}');
+select pg_temp.make_staff(pg_temp.dev(), '00000000-0000-0000-0000-00000000000c', '{catalog_admin}');
 
 -- ------------------------------------------------------------ Alice sends an enquiry
 set local role authenticated;
