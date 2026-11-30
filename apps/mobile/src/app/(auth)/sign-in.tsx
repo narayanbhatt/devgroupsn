@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FormError, FormNotice, FormScreen, LinkButton, TextField } from '@/components/form';
-import { CTAButton } from '@/components/ui';
+import { CTAButton, PageHeading } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -38,6 +38,7 @@ export default function SignInScreen() {
 
   return (
     <FormScreen>
+      <PageHeading title="Welcome back" subtitle="Sign in with the email you registered with." />
       <FormNotice message={notice} />
       <FormError message={error} />
       <TextField

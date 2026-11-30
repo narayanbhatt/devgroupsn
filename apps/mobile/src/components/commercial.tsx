@@ -7,12 +7,12 @@ import { formatINR } from '@/lib/format';
 import { colors, radius, spacing, type } from '@/theme/tokens';
 
 const TONES: Record<Tone, { bg: string; fg: string }> = {
-  neutral: { bg: colors.surfaceSecondary, fg: colors.textSecondary },
-  info: { bg: '#E8F0FB', fg: colors.info },
-  action: { bg: '#FDEBDD', fg: '#B54708' },
-  success: { bg: '#E6F4EA', fg: colors.success },
-  warning: { bg: '#FFF4E0', fg: colors.warning },
-  error: { bg: '#FDECEA', fg: colors.error },
+  neutral: { bg: colors.surfaceSunken, fg: colors.textSecondary },
+  info: { bg: colors.infoSoft, fg: colors.info },
+  action: { bg: colors.accentSoft, fg: colors.accentText },
+  success: { bg: colors.successSoft, fg: colors.success },
+  warning: { bg: colors.warningSoft, fg: colors.warning },
+  error: { bg: colors.errorSoft, fg: colors.error },
 };
 
 export function StatusPill({ label, tone }: { label: string; tone: Tone }) {
@@ -90,8 +90,8 @@ export const cardStyle = {
 } as const;
 
 const styles = StyleSheet.create({
-  pill: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
-  pillText: { ...type.caption, fontWeight: '700' },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+  pillText: { ...type.caption, fontWeight: '600' },
   moneyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   card: cardStyle,
   line: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs },

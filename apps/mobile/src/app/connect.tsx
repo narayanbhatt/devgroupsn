@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChoiceField, FormError, FormNotice, FormScreen, LinkButton, TextField } from '@/components/form';
-import { Body, CTAButton, H1, SecondaryButton, SectionTitle } from '@/components/ui';
+import { CTAButton, PageHeading, Pill, SecondaryButton } from '@/components/ui';
 import { acceptInvite, cleanCode, declineInvite, joinWithCode, previewCode, type CodePreview } from '@/data/business';
 import { hasRole, ROLE_LABEL, useAuth, type PendingInvite } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -15,54 +16,102 @@ import { colors, radius, spacing, type } from '@/theme/tokens';
  * a business invites them by phone number, or shares a code.
  */
 export default function ConnectScreen() {
-  const { profile, invites, joinRequests, shops, workplaces, signOut } = useAuth();
+  const { session, profile, invites, joinRequests, shops, workplaces, signOut } = useAuth();
   const linked = shops.length + workplaces.length > 0;
+  // Chosen on the welcome screen ("I run a shop or business") and kept with the account.
+  const seller = session?.user.user_metadata?.signup_intent === 'sell';
+  const firstName = profile?.full_name?.split(' ')[0];
+
+  const business = (
+    <BusinessPrompt key="business" prominent={seller && !linked && invites.length === 0} />
+  );
 
   return (
-    <FormScreen>
+    <FormScreen muted>
       {!linked && (
-        <>
-          <H1>Welcome{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}</H1>
-          <Body muted>
-            Shops on Digitell add their customers themselves. When a shop invites you, it shows up here. You can also type the code a
-            shop gave you.
-          </Body>
-        </>
+        <PageHeading
+          title={firstName ? `Welcome, ${firstName}` : 'Welcome'}
+          subtitle={
+            invites.length > 0
+              ? `${invites.length === 1 ? 'One shop has' : `${invites.length} shops have`} invited you.`
+              : seller
+                ? 'Set up your business to start taking enquiries.'
+                : 'Join a shop to see its catalogue. Shops invite you by mobile number, or give you a code.'
+          }
+        />
       )}
 
-      {invites.length > 0 && <SectionTitle>Invites for you</SectionTitle>}
+      {seller && !linked && invites.length === 0 && business}
+
       {invites.map((i) => (
         <InviteCard key={i.id} invite={i} />
       ))}
 
-      <SectionTitle>Have a code from a shop?</SectionTitle>
-      <JoinWithCode />
-
-      {joinRequests.length > 0 && <SectionTitle>Waiting for approval</SectionTitle>}
       {joinRequests.map((j) => (
-        <View key={j.id} style={styles.card}>
-          <Text style={[type.body, { color: colors.textPrimary, fontWeight: '600' }]}>{j.businessName}</Text>
-          <Text style={[type.caption, { color: colors.textSecondary }]}>
-            You asked to join. The shop will let you in soon; this page updates when it does.
-          </Text>
+        <View key={j.id} style={[styles.card, { flexDirection: 'row', gap: spacing.md, alignItems: 'center' }]}>
+          <Ionicons name="time-outline" size={24} color={colors.info} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { color: colors.textPrimary, fontWeight: '600' }]}>{j.businessName}</Text>
+            <Text style={[type.caption, { color: colors.textSecondary }]}>
+              Waiting for the shop to let you in. This page updates when it does.
+            </Text>
+          </View>
         </View>
       ))}
 
-      <SectionTitle>Run a shop or business?</SectionTitle>
-      <Body muted>Put your catalogue on Digitell, invite your customers and take enquiries and orders in one place.</Body>
-      <SecondaryButton label="Register your business" onPress={() => router.push('/business-register')} />
+      <View style={styles.card}>
+        <View style={{ gap: 2 }}>
+          <Text style={[type.h3, { color: colors.textPrimary }]}>Have a shop code?</Text>
+          <Text style={[type.label, { color: colors.textSecondary, fontWeight: '400' }]}>
+            8 letters and numbers, from the shop’s poster or WhatsApp message.
+          </Text>
+        </View>
+        <JoinWithCode />
+      </View>
+
+      {!(seller && !linked && invites.length === 0) && business}
 
       {!linked && (
         <>
           <View style={{ flex: 1 }} />
-          <Body muted>
-            Signed in as {profile?.phone || profile?.email}. Invites are matched to this number or email, so sign in with the one the
-            shop has.
-          </Body>
+          <Text style={[type.caption, { color: colors.textSecondary, textAlign: 'center' }]}>
+            Signed in as {profile?.phone || profile?.email}. Invites are matched to this number or email.
+          </Text>
           <LinkButton label="Sign out" onPress={signOut} />
         </>
       )}
     </FormScreen>
+  );
+}
+
+/** "Run a shop?" Either a big card (people who said they sell) or a quiet row at the bottom. */
+function BusinessPrompt({ prominent }: { prominent: boolean }) {
+  if (prominent) {
+    return (
+      <View style={[styles.card, { borderColor: colors.brandPrimary, borderWidth: 2 }]}>
+        <View style={styles.bizIcon}>
+          <Ionicons name="storefront-outline" size={26} color={colors.accentText} />
+        </View>
+        <Text style={[type.h3, { color: colors.textPrimary }]}>Set up your business</Text>
+        <Text style={[type.body, { color: colors.textSecondary }]}>
+          Two short steps. Then add products, invite your customers and take enquiries in one place. Free during the pilot.
+        </Text>
+        <CTAButton label="Set up my business" onPress={() => router.push('/business-register')} />
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push('/business-register')}
+      style={({ pressed }) => [styles.card, styles.bizRow, pressed && { backgroundColor: colors.surfaceSecondary }]}>
+      <Ionicons name="storefront-outline" size={24} color={colors.textPrimary} />
+      <View style={{ flex: 1 }}>
+        <Text style={[type.body, { color: colors.textPrimary, fontWeight: '600' }]}>Run a shop or business?</Text>
+        <Text style={[type.caption, { color: colors.textSecondary }]}>Register it free</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+    </Pressable>
   );
 }
 
@@ -119,22 +168,43 @@ function InviteCard({ invite }: { invite: PendingInvite }) {
   }
 
   const staff = invite.kind === 'staff';
+  const initials = invite.businessName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
   return (
     <View style={styles.card}>
-      <Text style={[type.h3, { color: colors.textPrimary }]}>{invite.businessName}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={styles.avatar}>
+          <Text style={[type.body, { color: colors.textOnBrand, fontWeight: '700' }]}>{initials}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.h3, { color: colors.textPrimary }]}>{invite.businessName}</Text>
+          {invite.invitedByName ? (
+            <Text style={[type.caption, { color: colors.textSecondary }]}>Invited by {invite.invitedByName}</Text>
+          ) : null}
+        </View>
+        <Pill label="New" tone="accent" />
+      </View>
       <Text style={[type.body, { color: colors.textSecondary }]}>
         {staff
           ? `Invites you to join their team (${invite.roles.map((r) => ROLE_LABEL[r]).join(', ')}).`
-          : 'Invites you to see their catalogue, ask for quotations and order.'}
-        {invite.invitedByName ? ` Sent by ${invite.invitedByName}.` : ''}
+          : 'See their catalogue, ask for prices and order from your phone.'}
       </Text>
       <FormError message={error} />
-      <CTAButton label={busy ? 'Joining…' : staff ? 'Join the team' : 'Accept'} onPress={() => accept(null)} disabled={busy} />
       {!staff &&
         buyingAs.map((b) => (
           <SecondaryButton key={b.businessId} label={`Accept for ${b.name}`} onPress={() => !busy && accept(b.businessId)} />
         ))}
-      <LinkButton label="Decline" onPress={decline} />
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <SecondaryButton label="Decline" onPress={decline} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <CTAButton label={busy ? 'Joining…' : staff ? 'Join team' : 'Accept'} onPress={() => accept(null)} disabled={busy} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -220,28 +290,61 @@ function JoinWithCode() {
   return (
     <>
       <FormNotice message={notice} />
-      <TextField
-        label="Shop code"
+      <TextInput
+        accessibilityLabel="Shop code"
         value={code}
-        onChangeText={setCode}
+        onChangeText={(t) => {
+          setCode(t.toUpperCase());
+          setError(null);
+        }}
         autoCapitalize="characters"
         autoCorrect={false}
         placeholder="ABCD 2345"
+        placeholderTextColor={colors.borderStrong}
         maxLength={12}
+        style={styles.code}
       />
       <FormError message={error} />
-      <CTAButton label={busy ? 'Checking…' : 'Continue'} onPress={onCheck} disabled={busy} />
+      <CTAButton label={busy ? 'Checking…' : 'Find shop'} onPress={onCheck} disabled={busy || cleanCode(code).length === 0} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
     backgroundColor: colors.surfacePrimary,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.brandPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bizIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bizRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  code: {
+    minHeight: 60,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    textAlign: 'center',
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: 4,
+    color: colors.textPrimary,
   },
 });

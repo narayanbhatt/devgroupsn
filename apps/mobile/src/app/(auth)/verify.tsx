@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { FormError, FormNotice, FormScreen, LinkButton, TextField } from '@/components/form';
-import { Body, CTAButton, SecondaryButton } from '@/components/ui';
+import { CTAButton, SecondaryButton, StepProgress } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { authRedirectUrl } from '@/lib/auth-link';
 import { supabase } from '@/lib/supabase';
 import { isOtp } from '@/lib/validation';
+import { colors, radius, spacing, type } from '@/theme/tokens';
 
 /** Seconds before another email can be requested (Supabase also rate-limits). */
 const RESEND_WAIT = 60;
@@ -65,15 +67,29 @@ export default function VerifyScreen() {
   const reset = kind === 'recovery';
   return (
     <FormScreen>
-      <Body>
-        We sent {reset ? 'a password reset link' : 'a confirmation link'} to {email}. Open the email on this phone and tap the link.
-        {reset ? ' The app will open so you can choose a new password.' : ' The app will open and sign you in.'}
-      </Body>
-      <Body muted>Can’t find it? Check your spam or promotions folder.</Body>
+      {!reset && <StepProgress step={2} of={2} />}
+      <View style={styles.icon}>
+        <Ionicons name="mail-outline" size={40} color={colors.accentText} />
+      </View>
+      <View style={{ gap: spacing.sm }}>
+        <Text style={styles.title} accessibilityRole="header">
+          Check your email
+        </Text>
+        <Text style={styles.text}>
+          We sent {reset ? 'a password reset link' : 'a link'} to{'\n'}
+          <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{email}</Text>
+          {'\n'}Open it on this phone and tap the link.{reset ? ' You can then choose a new password.' : ' The app opens and signs you in.'}
+        </Text>
+      </View>
       <FormNotice message={notice} />
       <FormError message={error} />
       <SecondaryButton label={wait > 0 ? `Resend email in ${wait}s` : 'Resend email'} onPress={onResend} />
-      {!reset && <LinkButton label="Confirmed on another device? Sign in" onPress={() => router.replace('/sign-in')} />}
+      <View style={styles.tip}>
+        <Text style={[type.label, { color: colors.textSecondary, fontWeight: '400' }]}>
+          Not there? Look in <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>Spam</Text> or{' '}
+          <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>Promotions</Text>. It can take a minute.
+        </Text>
+      </View>
       {showCode ? (
         <View style={{ gap: 12 }}>
           <TextField
@@ -88,10 +104,27 @@ export default function VerifyScreen() {
           />
           <CTAButton label={busy ? 'Checking…' : 'Verify code'} onPress={onVerify} disabled={busy} />
         </View>
-      ) : (
-        <LinkButton label="Email has a code instead? Enter it" onPress={() => setShowCode(true)} />
-      )}
-      <LinkButton label="Wrong email? Go back" onPress={() => router.back()} />
+      ) : null}
+      <View style={{ flex: 1 }} />
+      {!showCode && <LinkButton label="Email has a 6-digit code? Enter it" onPress={() => setShowCode(true)} />}
+      {!reset && <LinkButton label="Confirmed on another device? Sign in" onPress={() => router.replace('/sign-in')} />}
+      <LinkButton label="Wrong email? Change it" onPress={() => router.back()} />
     </FormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  icon: {
+    alignSelf: 'center',
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.lg,
+  },
+  title: { ...type.h1, fontSize: 26, lineHeight: 32, color: colors.textPrimary, textAlign: 'center' },
+  text: { ...type.body, color: colors.textSecondary, textAlign: 'center' },
+  tip: { padding: 14, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary },
+});

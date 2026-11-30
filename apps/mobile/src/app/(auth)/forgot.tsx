@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { FormError, FormScreen, TextField } from '@/components/form';
-import { Body, CTAButton } from '@/components/ui';
+import { CTAButton, PageHeading } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { authRedirectUrl } from '@/lib/auth-link';
 import { supabase } from '@/lib/supabase';
@@ -25,7 +25,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <FormScreen>
-      <Body muted>Enter your account email. We’ll send a code to reset your password.</Body>
+      <PageHeading title="Reset your password" subtitle="Enter your account email. We’ll send a code to reset your password." />
       <FormError message={error} />
       <TextField
         label="Email"

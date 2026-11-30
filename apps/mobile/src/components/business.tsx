@@ -3,38 +3,45 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth, type BusinessStatus } from '@/lib/auth';
+import { toneColors } from '@/components/ui';
 import { colors, minTouch, radius, spacing, type } from '@/theme/tokens';
 
-const STATUS_TEXT: Partial<Record<BusinessStatus, { title: string; hint: string; tone: string }>> = {
+const STATUS_TEXT: Partial<Record<BusinessStatus, { title: string; hint: string; tone: 'info' | 'warning' | 'error' }>> = {
   applied: {
     title: 'Waiting for Digitell’s approval',
     hint: 'You can set up your catalogue now. Customers can join once your business is approved, usually within 2 working days.',
-    tone: colors.info,
+    tone: 'info',
   },
   needs_info: {
     title: 'Digitell needs more information',
     hint: 'See the note below, then send your application again from Settings.',
-    tone: colors.warning,
+    tone: 'warning',
   },
   suspended: {
     title: 'Your business is paused',
     hint: 'Customers can’t see your catalogue or send enquiries right now. Contact Digitell support.',
-    tone: colors.error,
+    tone: 'error',
   },
 };
+
+const BANNER_ICON = { info: 'time-outline', warning: 'alert-circle-outline', error: 'pause-circle-outline' } as const;
 
 /** Tells the owner and staff why customers can't reach the business yet. */
 export function BusinessStatusBanner() {
   const { workplace } = useAuth();
   const s = workplace && STATUS_TEXT[workplace.status];
   if (!s) return null;
+  const c = toneColors(s.tone);
   return (
-    <View style={[styles.banner, { borderColor: s.tone }]} accessibilityLiveRegion="polite">
-      <Text style={[type.body, { color: s.tone, fontWeight: '700' }]}>{s.title}</Text>
-      <Text style={[type.caption, { color: colors.textPrimary }]}>{s.hint}</Text>
-      {workplace?.statusNote ? (
-        <Text style={[type.caption, { color: colors.textPrimary, fontStyle: 'italic' }]}>“{workplace.statusNote}”</Text>
-      ) : null}
+    <View style={[styles.banner, { backgroundColor: c.bg }]} accessibilityLiveRegion="polite">
+      <Ionicons name={BANNER_ICON[s.tone]} size={22} color={c.fg} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.body, { color: c.fg, fontWeight: '600' }]}>{s.title}</Text>
+        <Text style={[type.caption, { color: colors.textPrimary }]}>{s.hint}</Text>
+        {workplace?.statusNote ? (
+          <Text style={[type.caption, { color: colors.textPrimary, fontStyle: 'italic' }]}>“{workplace.statusNote}”</Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -51,16 +58,16 @@ export function BusinessTitle({ staff }: { staff?: boolean }) {
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 240 }}>
       <View style={{ flexShrink: 1 }}>
-        <Text style={[type.h3, { color: colors.textOnBrand }]} numberOfLines={1}>
+        <Text style={[type.h3, { color: colors.textPrimary, fontWeight: '700' }]} numberOfLines={1}>
           {name ?? 'Digitell'}
         </Text>
         {sub && (
-          <Text style={[type.caption, { color: colors.textOnBrand, opacity: 0.8 }]} numberOfLines={1}>
+          <Text style={[type.caption, { color: colors.textSecondary }]} numberOfLines={1}>
             {sub}
           </Text>
         )}
       </View>
-      {choices > 1 && <Ionicons name="chevron-down" size={16} color={colors.textOnBrand} />}
+      {choices > 1 && <Ionicons name="chevron-down" size={18} color={colors.textPrimary} />}
     </View>
   );
   if (choices <= 1) return content;
@@ -110,19 +117,17 @@ export function BusinessChoice({
           <Text style={[type.caption, { color: colors.textOnBrand, fontWeight: '700' }]}>{badge}</Text>
         </View>
       )}
-      {selected && <Ionicons name="checkmark-circle" size={22} color={colors.brandSecondary} />}
+      {selected && <Ionicons name="checkmark-circle" size={24} color={colors.brandPrimary} />}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfacePrimary,
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: spacing.md + 2,
+    borderRadius: radius.lg,
   },
   choice: {
     flexDirection: 'row',
@@ -130,16 +135,16 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     minHeight: minTouch + 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surfacePrimary,
   },
-  choiceSelected: { borderColor: colors.brandSecondary, borderWidth: 2 },
+  choiceSelected: { borderColor: colors.brandPrimary, borderWidth: 2 },
   initial: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
     backgroundColor: colors.brandPrimary,
     alignItems: 'center',
     justifyContent: 'center',

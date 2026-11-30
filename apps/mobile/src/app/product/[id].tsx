@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -93,9 +94,11 @@ export default function ProductDetailScreen() {
         {related.length > 0 && (
           <View style={{ gap: spacing.md }}>
             <SectionTitle>Related products</SectionTitle>
-            {related.map((r) => (
-              <ProductCard key={r.id} product={r} categoryName={categoryName} />
-            ))}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+              {related.map((r) => (
+                <ProductCard key={r.id} product={r} categoryName={categoryName} style={{ width: '47.5%' }} />
+              ))}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -180,7 +183,7 @@ function Gallery({ product }: { product: Product }) {
   if (product.images.length === 0) {
     return (
       <View style={[styles.hero, styles.heroEmpty]}>
-        <Text style={styles.heroText}>{product.name}</Text>
+        <Ionicons name="image-outline" size={56} color="#9AA4B2" accessibilityLabel={product.name} />
       </View>
     );
   }
@@ -225,12 +228,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   root: { flex: 1, backgroundColor: colors.surfacePrimary },
-  hero: { height: 260, borderRadius: radius.lg, backgroundColor: colors.surfaceSecondary },
-  heroEmpty: { backgroundColor: colors.brandPrimary, alignItems: 'center', justifyContent: 'center' },
-  heroText: { ...type.h3, color: colors.textOnBrand },
+  hero: { height: 260, borderRadius: radius.lg, backgroundColor: '#EEF1F5' },
+  heroEmpty: { alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.brandSecondary, width: 16 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
+  dotActive: { backgroundColor: colors.brandPrimary, width: 18 },
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   qtyBtn: {
     width: minTouch,
