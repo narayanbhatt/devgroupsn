@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { FormError, FormScreen, LinkButton, TextField } from '@/components/form';
-import { Body, CTAButton } from '@/components/ui';
+import { CTAButton, PageHeading } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -28,7 +28,7 @@ export default function NewPasswordScreen() {
 
   return (
     <FormScreen>
-      <Body muted>Choose a new password for your account.</Body>
+      <PageHeading title="Choose a new password" subtitle="Choose a new password for your account." />
       <FormError message={error} />
       <TextField label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
       <TextField label="Confirm new password" value={confirm} onChangeText={setConfirm} secureTextEntry autoComplete="new-password" />

@@ -54,11 +54,14 @@ export default function OrdersScreen() {
   const sentItem = sent ? enquiries.find((e) => e.id === sent) : undefined;
   // Enquiries that became orders are listed under their order.
   const openEnquiries = enquiries.filter((e) => e.status !== 'converted_to_order');
+  // Quotations waiting for the customer's answer go first, under "Needs you".
+  const needsYou = openEnquiries.filter((e) => e.status === 'quoted');
+  const otherEnquiries = openEnquiries.filter((e) => e.status !== 'quoted');
 
   return (
     <FlatList
       style={styles.root}
-      data={openEnquiries}
+      data={otherEnquiries}
       keyExtractor={(e) => e.id}
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
       refreshControl={
@@ -68,7 +71,7 @@ export default function OrdersScreen() {
             setRefreshing(true);
             load();
           }}
-          colors={[colors.brandSecondary]}
+          colors={[colors.brandPrimary]}
         />
       }
       ListHeaderComponent={
@@ -86,8 +89,16 @@ export default function OrdersScreen() {
               <Text style={[type.body, { color: colors.textOnBrand, fontWeight: '600', flex: 1 }]}>
                 {count} product{count === 1 ? '' : 's'} in your enquiry, not sent yet
               </Text>
-              <Text style={[type.body, { color: colors.textOnBrand }]}>Review ›</Text>
+              <Text style={[type.body, { color: colors.textOnBrand, fontWeight: '600' }]}>Review</Text>
             </Pressable>
+          )}
+          {needsYou.length > 0 && (
+            <>
+              <SectionTitle>Needs you</SectionTitle>
+              {needsYou.map((e) => (
+                <EnquiryRow key={e.id} item={e} highlight={e.id === sent} />
+              ))}
+            </>
           )}
           {orders.length > 0 && (
             <>
@@ -97,14 +108,14 @@ export default function OrdersScreen() {
               ))}
             </>
           )}
-          {openEnquiries.length > 0 && <SectionTitle>Enquiries</SectionTitle>}
+          {otherEnquiries.length > 0 && <SectionTitle>Enquiries</SectionTitle>}
         </View>
       }
       ListEmptyComponent={
-        orders.length === 0 ? (
+        orders.length === 0 && needsYou.length === 0 ? (
           <View style={{ gap: spacing.lg }}>
             <EmptyState title="No enquiries yet" hint="Add products to an enquiry and send it to get a quotation." />
-            <CTAButton label="Browse catalogue" onPress={() => router.navigate('/')} />
+            <CTAButton label="Browse products" onPress={() => router.navigate('/')} />
           </View>
         ) : undefined
       }
@@ -115,12 +126,13 @@ export default function OrdersScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surfaceSecondary },
-  sent: { backgroundColor: '#E6F4EA', borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs },
+  sent: { backgroundColor: colors.successSoft, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs },
   basket: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.brandPrimary,
-    borderRadius: radius.lg,
+    backgroundColor: colors.accentText,
+    borderRadius: 14,
     padding: spacing.lg,
   },
 });

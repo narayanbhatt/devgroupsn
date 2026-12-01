@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 
 import { BusinessStatusBanner } from '@/components/business';
 import { cardStyle } from '@/components/commercial';
+import { SetupChecklist } from '@/components/setup-checklist';
 import { EmptyState, ErrorState, LoadingState, SectionTitle } from '@/components/ui';
 import { compactINR, dashboardStats, type ActionItem, type DashboardStats } from '@/data/dashboard';
 import { fetchAllEnquiries } from '@/data/enquiries';
@@ -59,7 +60,7 @@ export default function StaffDashboardScreen() {
             setRefreshing(true);
             load();
           }}
-          colors={[colors.brandSecondary]}
+          colors={[colors.brandPrimary]}
         />
       }>
       <View style={{ gap: spacing.xs }}>
@@ -71,6 +72,7 @@ export default function StaffDashboardScreen() {
         </Text>
       </View>
       <BusinessStatusBanner />
+      <SetupChecklist />
       {!!workplace?.pendingJoinRequests && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/staff-customers')} style={styles.joinBanner}>
           <Text style={[type.body, { color: colors.textPrimary, fontWeight: '600' }]}>
@@ -125,7 +127,7 @@ export default function StaffDashboardScreen() {
           {hasRole(staffRoles, 'catalog_admin') && (
             <Shortcut label="+ Add product" onPress={() => router.push({ pathname: '/staff-product/[id]', params: { id: 'new' } })} />
           )}
-          <Shortcut label="Catalog" onPress={() => router.navigate('/staff/catalog')} />
+          <Shortcut label="Catalog" onPress={() => router.push('/staff-catalog')} />
           <Shortcut label="Enquiries" onPress={() => router.navigate('/staff/orders')} />
           <Shortcut label="Orders" onPress={() => router.navigate('/staff/order-list')} />
         </View>

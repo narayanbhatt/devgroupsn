@@ -1,22 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
 import { router } from 'expo-router';
-import { Pressable, Text, View, type ColorValue } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { BusinessTitle } from '@/components/business';
 import { SwipeTabs } from '@/components/swipe-tabs';
+import { tabIcon, useTabBarOptions } from '@/components/tab-icon';
 import { useBasket } from '@/lib/basket';
 
-import { colors, type as typo } from '@/theme/tokens';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function icon(name: IconName) {
-  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
-  };
-}
+import { colors, headerOptions, type as typo } from '@/theme/tokens';
 
 /** Header button to the enquiry basket, with how many products are in it. */
 function BasketButton() {
@@ -27,14 +19,14 @@ function BasketButton() {
       accessibilityLabel={`Your enquiry, ${count} product${count === 1 ? '' : 's'}`}
       onPress={() => router.push('/enquiry')}
       hitSlop={8}
-      style={{ paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}>
-      <Ionicons name="clipboard-outline" size={24} color={colors.textOnBrand} />
+      style={{ width: 48, height: 48, marginRight: 4, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="clipboard-outline" size={24} color={colors.textPrimary} />
       {count > 0 && (
         <View
           style={{
             position: 'absolute',
-            right: 8,
-            top: -4,
+            right: 6,
+            top: 6,
             minWidth: 18,
             height: 18,
             borderRadius: 9,
@@ -43,7 +35,7 @@ function BasketButton() {
             justifyContent: 'center',
             paddingHorizontal: 4,
           }}>
-          <Text style={[typo.caption, { color: colors.textOnBrand, fontWeight: '700', lineHeight: 14 }]}>{count}</Text>
+          <Text style={[typo.caption, { fontSize: 11, color: colors.textOnBrand, fontWeight: '700', lineHeight: 14 }]}>{count}</Text>
         </View>
       )}
     </Pressable>
@@ -52,22 +44,20 @@ function BasketButton() {
 
 const ShopTitle = () => <BusinessTitle />;
 
-/** Customer bottom navigation: Catalog | Welcome | Orders | Chat | Profile. Swipe sideways to move between them. */
+/** Customer bottom navigation: Home | Orders | Chat | Account. Swipe sideways to move between them. */
 export default function TabsLayout() {
+  const tabBarOptions = useTabBarOptions();
   return (
     <Tabs
       screenLayout={({ route, children }) => <SwipeTabs route={route.name}>{children}</SwipeTabs>}
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.brandPrimary },
-        headerTintColor: colors.textOnBrand,
-        tabBarActiveTintColor: colors.brandSecondary,
-        tabBarInactiveTintColor: colors.textSecondary,
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Catalog', headerTitle: ShopTitle, tabBarIcon: icon('grid-outline'), headerRight: BasketButton }} />
-      <Tabs.Screen name="welcome" options={{ title: 'Welcome', headerTitle: ShopTitle, tabBarIcon: icon('home-outline'), headerRight: BasketButton }} />
-      <Tabs.Screen name="orders" options={{ title: 'Orders', headerTitle: 'Enquiries and orders', tabBarIcon: icon('receipt-outline') }} />
-      <Tabs.Screen name="chat" options={{ title: 'Chat', tabBarIcon: icon('chatbubbles-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-outline') }} />
+      screenOptions={{ ...headerOptions, ...tabBarOptions, headerTitleAlign: 'left' }}>
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Home', headerTitle: ShopTitle, tabBarIcon: tabIcon('home-outline', 'home'), headerRight: BasketButton }}
+      />
+      <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: tabIcon('receipt-outline', 'receipt') }} />
+      <Tabs.Screen name="chat" options={{ title: 'Chat', tabBarIcon: tabIcon('chatbubbles-outline', 'chatbubbles') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Account', tabBarIcon: tabIcon('person-outline', 'person') }} />
     </Tabs>
   );
 }

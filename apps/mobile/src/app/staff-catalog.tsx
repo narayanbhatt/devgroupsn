@@ -137,7 +137,7 @@ export default function StaffCatalogScreen() {
                 : router.push({ pathname: '/product/[id]', params: { id: item.id } })
             }
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.9 }]}>
-            <View style={{ width: 64 }}>
+            <View style={{ width: 64, borderRadius: radius.md, overflow: 'hidden' }}>
               <ProductThumb product={item} label="" height={64} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionPrimary: { backgroundColor: colors.brandSecondary, borderColor: colors.brandSecondary },
+  actionPrimary: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
   actionLabel: { ...type.body, fontWeight: '600', color: colors.brandPrimary },
   row: {
     flexDirection: 'row',

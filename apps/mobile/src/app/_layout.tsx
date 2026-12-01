@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { BasketProvider } from '@/lib/basket';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { colors, spacing, type } from '@/theme/tokens';
+import { colors, headerOptions, spacing, type } from '@/theme/tokens';
 
 const TABS_CONTENT = { backgroundColor: colors.surfaceSecondary, paddingBottom: 0 };
 
@@ -14,7 +14,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <BasketProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <RootNavigator />
       </BasketProvider>
     </AuthProvider>
@@ -39,8 +39,7 @@ function RootNavigator() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.brandPrimary },
-        headerTintColor: colors.textOnBrand,
+        ...headerOptions,
         contentStyle: { backgroundColor: colors.surfaceSecondary, paddingBottom: bottom },
       }}>
       {/* Email links land here whether or not anyone is signed in yet. */}
@@ -49,7 +48,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={unlinked}>
-        <Stack.Screen name="(start)/index" options={{ title: 'Digitell' }} />
+        <Stack.Screen name="(start)/index" options={{ title: '' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !unlinked && !showStaff}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: TABS_CONTENT }} />
@@ -57,6 +56,7 @@ function RootNavigator() {
       <Stack.Protected guard={showStaff}>
         <Stack.Screen name="staff" options={{ headerShown: false, contentStyle: TABS_CONTENT }} />
         <Stack.Screen name="staff-product/[id]" options={{ title: 'Product' }} />
+        <Stack.Screen name="staff-catalog" options={{ title: 'Catalog' }} />
         <Stack.Screen name="staff-categories" options={{ title: 'Categories' }} />
         <Stack.Screen name="staff-enquiry/[id]" options={{ title: 'Enquiry' }} />
         <Stack.Screen name="staff-quotation/[id]" options={{ title: 'Quotation' }} />
@@ -66,7 +66,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="connect" options={{ title: 'Join a shop' }} />
-        <Stack.Screen name="business-register" options={{ title: 'Register your business' }} />
+        <Stack.Screen name="business-register" options={{ title: '' }} />
         <Stack.Screen name="switch" options={{ title: 'Switch business', presentation: 'modal' }} />
         <Stack.Screen name="product/[id]" options={{ title: 'Product' }} />
         <Stack.Screen name="enquiry/index" options={{ title: 'Your enquiry' }} />
@@ -87,13 +87,18 @@ function RootNavigator() {
 function Splash() {
   return (
     <View style={styles.splash}>
-      <Text style={styles.brand}>DIGITELL</Text>
+      <View style={styles.mark}>
+        <Text style={styles.markText}>D</Text>
+      </View>
+      <Text style={styles.brand}>Digitell</Text>
       <ActivityIndicator color={colors.brandSecondary} style={{ marginTop: spacing.xl }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: colors.brandPrimary, alignItems: 'center', justifyContent: 'center' },
-  brand: { ...type.h1, color: colors.textOnBrand, letterSpacing: 2 },
+  splash: { flex: 1, backgroundColor: colors.surfacePrimary, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  mark: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.brandPrimary, alignItems: 'center', justifyContent: 'center' },
+  markText: { ...type.h1, color: colors.textOnBrand },
+  brand: { ...type.h2, color: colors.textPrimary, letterSpacing: 0.5 },
 });

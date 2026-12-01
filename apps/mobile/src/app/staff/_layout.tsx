@@ -1,37 +1,24 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
 
 import { BusinessTitle } from '@/components/business';
-import { colors } from '@/theme/tokens';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function icon(name: IconName) {
-  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
-  };
-}
+import { tabIcon, useTabBarOptions } from '@/components/tab-icon';
+import { headerOptions } from '@/theme/tokens';
 
 const StaffTitle = () => <BusinessTitle staff />;
 
-/** Staff bottom navigation: Dashboard | Enquiries | Orders | Chat | Catalog | Settings (wireframe §3). */
+/**
+ * Staff bottom navigation: Home | Enquiries | Orders | Chat | More. Five tabs at most;
+ * Catalog, customers, team and settings live under More.
+ */
 export default function StaffTabsLayout() {
+  const tabBarOptions = useTabBarOptions();
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.brandPrimary },
-        headerTintColor: colors.textOnBrand,
-        tabBarActiveTintColor: colors.brandSecondary,
-        tabBarInactiveTintColor: colors.textSecondary,
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Dashboard', headerTitle: StaffTitle, tabBarIcon: icon('speedometer-outline') }} />
-      <Tabs.Screen name="orders" options={{ title: 'Enquiries', tabBarIcon: icon('mail-unread-outline') }} />
-      <Tabs.Screen name="order-list" options={{ title: 'Orders', tabBarIcon: icon('receipt-outline') }} />
-      <Tabs.Screen name="chat" options={{ title: 'Chat', tabBarIcon: icon('chatbubbles-outline') }} />
-      <Tabs.Screen name="catalog" options={{ title: 'Catalog', tabBarIcon: icon('grid-outline') }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings-outline') }} />
+    <Tabs screenOptions={{ ...headerOptions, ...tabBarOptions, headerTitleAlign: 'left' }}>
+      <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: StaffTitle, tabBarIcon: tabIcon('home-outline', 'home') }} />
+      <Tabs.Screen name="orders" options={{ title: 'Enquiries', tabBarIcon: tabIcon('mail-unread-outline', 'mail-unread') }} />
+      <Tabs.Screen name="order-list" options={{ title: 'Orders', tabBarIcon: tabIcon('receipt-outline', 'receipt') }} />
+      <Tabs.Screen name="chat" options={{ title: 'Chat', tabBarIcon: tabIcon('chatbubbles-outline', 'chatbubbles') }} />
+      <Tabs.Screen name="settings" options={{ title: 'More', tabBarIcon: tabIcon('ellipsis-horizontal-circle-outline', 'ellipsis-horizontal-circle') }} />
     </Tabs>
   );
 }

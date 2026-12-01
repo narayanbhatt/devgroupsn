@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { PanResponder, View } from 'react-native';
 
 /** The customer tabs in bottom-bar order. */
-export const TAB_PATHS = ['/', '/welcome', '/orders', '/chat', '/profile'] as const;
+export const TAB_PATHS = ['/', '/orders', '/chat', '/profile'] as const;
 
 const MIN_DISTANCE = 60;
 
